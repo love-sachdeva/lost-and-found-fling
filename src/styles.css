@@ -64,7 +64,6 @@
 :root {
   --radius: 1.25rem;
   --background: oklch(0.99 0.01 95);
-  --foreground: oklch(0.２ 0.04 285);
   --foreground: oklch(0.2 0.04 285);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0.04 285);
@@ -148,5 +147,51 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
+}
+
+@layer utilities {
+  .bg-coral { background-color: var(--coral); }
+  .bg-sky-c { background-color: var(--sky); }
+  .bg-lavender { background-color: var(--lavender); }
+  .bg-mint { background-color: var(--mint); }
+  .bg-sun { background-color: var(--sun); }
+  .bg-pink-c { background-color: var(--pink); }
+  .bg-purple-c { background-color: var(--purple); }
+  .text-coral { color: var(--coral); }
+  .text-purple-c { color: var(--purple); }
+
+  .glass {
+    background: color-mix(in oklab, white 75%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(60px);
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  @keyframes float-slow {
+    0%, 100% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(20px,-30px) scale(1.08); }
+  }
+  .animate-float-slow { animation: float-slow 12s ease-in-out infinite; }
+
+  @keyframes float-slower {
+    0%, 100% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-30px,20px) scale(1.05); }
+  }
+  .animate-float-slower { animation: float-slower 18s ease-in-out infinite; }
+
+  @keyframes pop {
+    0% { transform: scale(0.6); opacity: 0; }
+    60% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .animate-pop { animation: pop 0.5s cubic-bezier(.2,1.4,.4,1); }
 }
