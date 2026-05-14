@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bell, Plus, Search, RotateCcw, LogOut } from "lucide-react";
+import { Bell, Plus, Search, RotateCcw, LogOut, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
 
@@ -10,7 +10,7 @@ import { SwipeCard } from "@/components/cc/SwipeCard";
 import { PostItemSheet } from "@/components/cc/PostItemSheet";
 import { ClaimSheet } from "@/components/cc/ClaimSheet";
 import { ChatDrawer } from "@/components/cc/ChatDrawer";
-import { NotificationsDrawer, ProfileDrawer } from "@/components/cc/Drawers";
+import { NotificationsDrawer, ProfileDrawer, ChatsDrawer } from "@/components/cc/Drawers";
 import { store, useStore } from "@/lib/cc/store";
 import { bestMatchFor, matchLabel } from "@/lib/cc/matching";
 import type { Claim, Item } from "@/lib/cc/types";
@@ -30,6 +30,7 @@ function MainApp() {
   const [showPost, setShowPost] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
+  const [showChats, setShowChats] = useState(false);
   const [claimItem, setClaimItem] = useState<Item | null>(null);
   const [chatClaim, setChatClaim] = useState<Claim | null>(null);
   const [chatItem, setChatItem] = useState<Item | null>(null);
@@ -39,7 +40,10 @@ function MainApp() {
     if (!currentUserId) navigate({ to: "/" });
   }, [currentUserId, navigate]);
 
-  const user = store.users.find((u) => u.id === currentUserId);
+  const authUser = useStore((s) => s.authUser);
+  const user = authUser && authUser.id === currentUserId
+    ? authUser
+    : store.users.find((u) => u.id === currentUserId) || null;
 
   const claimCounts = useMemo(() => {
     const m: Record<string, number> = {};
@@ -105,6 +109,10 @@ function MainApp() {
   }, [liveClaim?.status]);
 
   const unread = notifications.filter((n) => !n.read).length;
+  const myChatsCount = claims.filter((c) => {
+    const it = items.find((i) => i.id === c.itemId);
+    return it && (c.claimantId === user.id || it.posterId === user.id);
+  }).length;
 
   return (
     <div className="relative min-h-screen flex flex-col">
@@ -124,8 +132,14 @@ function MainApp() {
             <Bell className="w-4 h-4" />
             {unread > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[9px] font-bold text-white flex items-center justify-center" style={{ background: "var(--coral)" }}>{unread}</span>}
           </button>
+          <button onClick={() => setShowChats(true)} className="relative w-10 h-10 rounded-full bg-white shadow flex items-center justify-center" aria-label="Chats">
+            <MessageCircle className="w-4 h-4" />
+            {myChatsCount > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[9px] font-bold text-white flex items-center justify-center" style={{ background: "var(--purple)" }}>{myChatsCount}</span>}
+          </button>
           <button onClick={() => setShowProfile(true)} className="w-10 h-10 rounded-full text-white font-bold flex items-center justify-center shadow"
-            style={{ background: user.avatarColor }}>{user.name[0]}</button>
+            style={{ background: user.avatarColor }}>
+            {user.avatarUrl ? <img src={user.avatarUrl} alt={user.name} className="w-full h-full rounded-full object-cover" /> : user.name[0]}
+          </button>
         </div>
 
         <div className="max-w-md mx-auto px-4 pb-3 flex items-center gap-2">
@@ -218,6 +232,8 @@ function MainApp() {
       />
 
       <NotificationsDrawer open={showNotifs} onClose={() => setShowNotifs(false)} />
+      <ChatsDrawer open={showChats} onClose={() => setShowChats(false)} user={user}
+        onOpenChat={(claim, item) => { setChatClaim(claim); setChatItem(item); }} />
       <ProfileDrawer open={showProfile} onClose={() => setShowProfile(false)} user={user}
         onOpenChat={(claim, item) => { setChatClaim(claim); setChatItem(item); }} />
 
