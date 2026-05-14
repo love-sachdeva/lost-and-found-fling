@@ -4,7 +4,6 @@ import { X, Sparkles } from "lucide-react";
 import { store } from "@/lib/cc/store";
 import { bestMatchFor, matchLabel } from "@/lib/cc/matching";
 import type { Item, ItemType, User } from "@/lib/cc/types";
-import { ItemImage } from "./ItemImage";
 
 const CATEGORIES = ["Bottle", "Wallet", "ID Card", "Earbuds", "Keys", "Calculator", "Bag", "Charger", "Notebook", "Watch"];
 const COLORS = ["Blue", "Black", "White", "Red", "Silver", "Pink", "Yellow", "Green"];
