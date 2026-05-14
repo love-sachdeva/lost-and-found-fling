@@ -22,6 +22,66 @@ export function NotificationsDrawer({ open, onClose }: { open: boolean; onClose:
   );
 }
 
+export function ChatsDrawer({ open, onClose, user, onOpenChat }: {
+  open: boolean; onClose: () => void; user: User; onOpenChat: (claim: Claim, item: Item) => void;
+}) {
+  const items = useStore((s) => s.items);
+  const claims = useStore((s) => s.claims);
+  const myChats = claims.filter((c) => {
+    const it = items.find((i) => i.id === c.itemId);
+    if (!it) return false;
+    return c.claimantId === user.id || it.posterId === user.id;
+  }).sort((a, b) => {
+    const at = a.messages[a.messages.length - 1]?.ts || a.createdAt;
+    const bt = b.messages[b.messages.length - 1]?.ts || b.createdAt;
+    return bt - at;
+  });
+
+  return (
+    <SideDrawer open={open} onClose={onClose} title="Chats">
+      {myChats.length === 0 && (
+        <div className="text-center text-muted-foreground text-sm mt-10">
+          <div className="text-4xl mb-2">💬</div>
+          No chats yet. Swipe right on something to start one.
+        </div>
+      )}
+      <div className="space-y-2">
+        {myChats.map((c) => {
+          const it = items.find((i) => i.id === c.itemId);
+          if (!it) return null;
+          const last = c.messages[c.messages.length - 1];
+          const isPoster = it.posterId === user.id;
+          const other = isPoster ? c.claimantName : it.posterName;
+          return (
+            <button key={c.id} onClick={() => { onOpenChat(c, it); onClose(); }}
+              className="w-full text-left p-3 rounded-2xl bg-muted/60 hover:bg-muted transition flex gap-3 items-center">
+              <div className="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center text-white font-bold font-display"
+                style={{ background: isPoster ? "var(--coral)" : "var(--sky)" }}>{other[0]}</div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-sm font-semibold truncate">{other}</div>
+                  <div className="text-[10px] text-muted-foreground flex-shrink-0">{statusEmoji(c.status)}</div>
+                </div>
+                <div className="text-[11px] text-muted-foreground truncate">{it.title}</div>
+                {last && <div className="text-xs truncate text-foreground/80 mt-0.5">{last.fromName}: {last.text}</div>}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </SideDrawer>
+  );
+}
+
+function statusEmoji(s: Claim["status"]) {
+  switch (s) {
+    case "accepted": return "🎉";
+    case "rejected": return "❌";
+    case "more_proof": return "❓";
+    default: return "💬";
+  }
+}
+
 export function ProfileDrawer({ open, onClose, user, onOpenChat }: {
   open: boolean; onClose: () => void; user: User; onOpenChat: (claim: Claim, item: Item) => void;
 }) {
