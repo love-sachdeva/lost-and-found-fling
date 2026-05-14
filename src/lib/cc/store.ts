@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from "react";
 import type { Claim, Item, Notification, User } from "./types";
 import { SEED_ITEMS, USERS } from "./seed";
+import { supabase } from "@/integrations/supabase/client";
 
 const KEY = "campus-catch-state-v1";
 
 interface State {
   currentUserId: string | null;
+  authUser: User | null;
   items: Item[];
   claims: Claim[];
   notifications: Notification[];
@@ -15,6 +17,7 @@ interface State {
 function initial(): State {
   return {
     currentUserId: null,
+    authUser: null,
     items: SEED_ITEMS,
     claims: [],
     notifications: [],
@@ -33,6 +36,40 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) state = { ...initial(), ...JSON.parse(raw) };
   } catch {}
+  // Wire supabase auth → store
+  try {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) hydrateAuthUser(data.session.user);
+    });
+    supabase.auth.onAuthStateChange((_evt, session) => {
+      if (session?.user) hydrateAuthUser(session.user);
+      else if (state.authUser) {
+        // signed out from supabase
+        set((s) => ({ ...s, authUser: null, currentUserId: s.currentUserId === s.authUser?.id ? null : s.currentUserId }));
+      }
+    });
+  } catch {}
+}
+
+const PALETTE = ["var(--coral)", "var(--sky)", "var(--mint)", "var(--purple)", "var(--lavender)", "var(--pink)", "var(--sun)"];
+function colorFor(id: string) {
+  let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+
+function hydrateAuthUser(u: { id: string; email?: string | null; user_metadata?: Record<string, unknown> }) {
+  const meta = u.user_metadata || {};
+  const fullName = (meta.full_name as string) || (meta.name as string) || (u.email?.split("@")[0] ?? "Student");
+  const avatar = (meta.avatar_url as string) || "";
+  const user: User = {
+    id: u.id,
+    name: fullName,
+    email: u.email || "",
+    role: "student",
+    avatarColor: colorFor(u.id),
+    avatarUrl: avatar || undefined,
+  };
+  set((s) => ({ ...s, authUser: user, currentUserId: user.id }));
 }
 
 function persist() {
@@ -64,10 +101,19 @@ export const store = {
   get state() { load(); return state; },
   users: USERS,
 
+  getUser(id: string | null): User | null {
+    if (!id) return null;
+    if (state.authUser && state.authUser.id === id) return state.authUser;
+    return USERS.find((u) => u.id === id) || null;
+  },
+
   login(userId: string) {
     set((s) => ({ ...s, currentUserId: userId }));
   },
-  logout() { set((s) => ({ ...s, currentUserId: null })); },
+  async logout() {
+    try { await supabase.auth.signOut(); } catch {}
+    set((s) => ({ ...s, currentUserId: null, authUser: null }));
+  },
   switchUser(userId: string) { set((s) => ({ ...s, currentUserId: userId })); },
 
   addItem(item: Item) {
