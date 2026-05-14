@@ -46,6 +46,7 @@ export interface User {
   email: string;
   role: "student" | "security";
   avatarColor: string;
+  avatarUrl?: string;
 }
 
 export interface Notification {
