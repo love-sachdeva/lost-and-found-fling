@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 import type { Claim, Item, Notification, User } from "./types";
 import { SEED_ITEMS, USERS } from "./seed";
-import { supabase } from "@/integrations/supabase/client";
 
 const KEY = "campus-catch-state-v1";
+const AUTH_KEY = "campus-catch-google-auth-v1";
 
 interface State {
   currentUserId: string | null;
@@ -13,6 +13,8 @@ interface State {
   notifications: Notification[];
   swiped: Record<string, "left" | "right">; // by userId+itemId
 }
+
+type PersistedState = Omit<State, "currentUserId" | "authUser">;
 
 function initial(): State {
   return {
@@ -34,47 +36,65 @@ function load() {
   loaded = true;
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) state = { ...initial(), ...JSON.parse(raw) };
-  } catch {}
-  // Wire supabase auth → store
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<PersistedState>;
+      state = {
+        ...initial(),
+        items: saved.items || SEED_ITEMS,
+        claims: saved.claims || [],
+        notifications: saved.notifications || [],
+        swiped: saved.swiped || {},
+        currentUserId: null,
+        authUser: null,
+      };
+    }
+  } catch {
+    // Ignore malformed prototype state and fall back to seed data.
+  }
   try {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) hydrateAuthUser(data.session.user);
-    });
-    supabase.auth.onAuthStateChange((_evt, session) => {
-      if (session?.user) hydrateAuthUser(session.user);
-      else if (state.authUser) {
-        // signed out from supabase
-        set((s) => ({ ...s, authUser: null, currentUserId: s.currentUserId === s.authUser?.id ? null : s.currentUserId }));
-      }
-    });
-  } catch {}
+    const rawAuth = localStorage.getItem(AUTH_KEY);
+    if (rawAuth) {
+      const authUser = JSON.parse(rawAuth) as User;
+      state = { ...state, authUser, currentUserId: authUser.id };
+    }
+  } catch {
+    // Ignore malformed local Google auth and show the sign-in screen.
+  }
 }
 
-const PALETTE = ["var(--coral)", "var(--sky)", "var(--mint)", "var(--purple)", "var(--lavender)", "var(--pink)", "var(--sun)"];
+const PALETTE = [
+  "var(--coral)",
+  "var(--sky)",
+  "var(--mint)",
+  "var(--purple)",
+  "var(--lavender)",
+  "var(--pink)",
+  "var(--sun)",
+];
 function colorFor(id: string) {
-  let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return PALETTE[h % PALETTE.length];
-}
-
-function hydrateAuthUser(u: { id: string; email?: string | null; user_metadata?: Record<string, unknown> }) {
-  const meta = u.user_metadata || {};
-  const fullName = (meta.full_name as string) || (meta.name as string) || (u.email?.split("@")[0] ?? "Student");
-  const avatar = (meta.avatar_url as string) || "";
-  const user: User = {
-    id: u.id,
-    name: fullName,
-    email: u.email || "",
-    role: "student",
-    avatarColor: colorFor(u.id),
-    avatarUrl: avatar || undefined,
-  };
-  set((s) => ({ ...s, authUser: user, currentUserId: user.id }));
 }
 
 function persist() {
   if (typeof window === "undefined") return;
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  try {
+    const { items, claims, notifications, swiped } = state;
+    localStorage.setItem(KEY, JSON.stringify({ items, claims, notifications, swiped }));
+  } catch {
+    // localStorage can be full when users upload large prototype photos.
+  }
+}
+
+function persistAuth(user: User | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (user) localStorage.setItem(AUTH_KEY, JSON.stringify(user));
+    else localStorage.removeItem(AUTH_KEY);
+  } catch {
+    // If auth persistence fails, the current in-memory session still works.
+  }
 }
 
 function set(updater: (s: State) => State) {
@@ -88,8 +108,12 @@ function subscribe(l: () => void) {
   return () => listeners.delete(l);
 }
 
-function getSnapshot() { return state; }
-function getServerSnapshot() { return state; }
+function getSnapshot() {
+  return state;
+}
+function getServerSnapshot() {
+  return state;
+}
 
 export function useStore<T>(selector: (s: State) => T): T {
   load();
@@ -98,7 +122,10 @@ export function useStore<T>(selector: (s: State) => T): T {
 }
 
 export const store = {
-  get state() { load(); return state; },
+  get state() {
+    load();
+    return state;
+  },
   users: USERS,
 
   getUser(id: string | null): User | null {
@@ -107,14 +134,30 @@ export const store = {
     return USERS.find((u) => u.id === id) || null;
   },
 
-  login(userId: string) {
-    set((s) => ({ ...s, currentUserId: userId }));
+  signInWithGoogleProfile(profile: {
+    sub: string;
+    name?: string;
+    email?: string;
+    picture?: string;
+  }) {
+    const id = `google:${profile.sub}`;
+    const email = profile.email || "";
+    const user: User = {
+      id,
+      name: profile.name?.trim() || email.split("@")[0] || "Student",
+      email,
+      role: "student",
+      avatarColor: colorFor(id),
+      avatarUrl: profile.picture,
+    };
+    persistAuth(user);
+    set((s) => ({ ...s, authUser: user, currentUserId: user.id }));
   },
-  async logout() {
-    try { await supabase.auth.signOut(); } catch {}
+
+  logout() {
+    persistAuth(null);
     set((s) => ({ ...s, currentUserId: null, authUser: null }));
   },
-  switchUser(userId: string) { set((s) => ({ ...s, currentUserId: userId })); },
 
   addItem(item: Item) {
     set((s) => ({ ...s, items: [item, ...s.items] }));
@@ -138,9 +181,16 @@ export const store = {
     set((s) => ({
       ...s,
       claims: [claim, ...s.claims],
-      items: s.items.map((it) => it.id === claim.itemId ? { ...it, status: "claim_requested" } : it),
+      items: s.items.map((it) =>
+        it.id === claim.itemId ? { ...it, status: "claim_requested" } : it,
+      ),
       notifications: [
-        { id: crypto.randomUUID(), text: `${claim.claimantName} claimed your item.`, ts: Date.now() },
+        {
+          id: crypto.randomUUID(),
+          text: `${claim.claimantName} claimed your item. Check their hidden detail before confirming.`,
+          ts: Date.now(),
+          channel: "whatsapp",
+        },
         ...s.notifications,
       ],
     }));
@@ -149,10 +199,23 @@ export const store = {
   sendChat(claimId: string, fromUser: User, text: string) {
     set((s) => ({
       ...s,
-      claims: s.claims.map((c) => c.id === claimId ? {
-        ...c,
-        messages: [...c.messages, { id: crypto.randomUUID(), fromId: fromUser.id, fromName: fromUser.name, text, ts: Date.now() }],
-      } : c),
+      claims: s.claims.map((c) =>
+        c.id === claimId
+          ? {
+              ...c,
+              messages: [
+                ...c.messages,
+                {
+                  id: crypto.randomUUID(),
+                  fromId: fromUser.id,
+                  fromName: fromUser.name,
+                  text,
+                  ts: Date.now(),
+                },
+              ],
+            }
+          : c,
+      ),
     }));
   },
 
@@ -162,22 +225,41 @@ export const store = {
       if (!claim) return s;
       let items = s.items;
       if (status === "accepted") {
-        items = s.items.map((it) => it.id === claim.itemId ? { ...it, status: "reunited" } : it);
+        items = s.items.map((it) => (it.id === claim.itemId ? { ...it, status: "reunited" } : it));
       } else if (status === "rejected") {
-        items = s.items.map((it) => it.id === claim.itemId && it.status === "claim_requested" ? { ...it, status: "open" } : it);
+        const hasOtherOpenClaim = s.claims.some(
+          (c) => c.id !== claimId && c.itemId === claim.itemId && c.status !== "rejected",
+        );
+        items = s.items.map((it) =>
+          it.id === claim.itemId && it.status === "claim_requested" && !hasOtherOpenClaim
+            ? { ...it, status: "open" }
+            : it,
+        );
       } else if (status === "more_proof") {
-        items = s.items.map((it) => it.id === claim.itemId ? { ...it, status: "more_proof" } : it);
+        items = s.items.map((it) =>
+          it.id === claim.itemId ? { ...it, status: "more_proof" } : it,
+        );
       }
       const notif: Notification = {
         id: crypto.randomUUID(),
-        text: status === "accepted" ? "Your claim was accepted 🎉" :
-              status === "rejected" ? "Your claim was rejected." :
-              "More proof requested for your claim.",
+        text:
+          status === "accepted"
+            ? "Your claim was accepted. Handover can now be coordinated in chat."
+            : status === "rejected"
+              ? "Your claim was rejected."
+              : "More proof requested for your claim.",
         ts: Date.now(),
+        channel: status === "accepted" ? "whatsapp" : "app",
       };
       return {
         ...s,
-        claims: s.claims.map((c) => c.id === claimId ? { ...c, status } : c),
+        claims: s.claims.map((c) => {
+          if (c.id === claimId) return { ...c, status };
+          if (status === "accepted" && c.itemId === claim.itemId && c.status !== "rejected") {
+            return { ...c, status: "rejected" };
+          }
+          return c;
+        }),
         items,
         notifications: [notif, ...s.notifications],
       };
@@ -185,7 +267,13 @@ export const store = {
   },
 
   addNotification(text: string) {
-    set((s) => ({ ...s, notifications: [{ id: crypto.randomUUID(), text, ts: Date.now() }, ...s.notifications] }));
+    set((s) => ({
+      ...s,
+      notifications: [
+        { id: crypto.randomUUID(), text, ts: Date.now(), channel: "email" },
+        ...s.notifications,
+      ],
+    }));
   },
 
   markNotificationsRead() {

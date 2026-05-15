@@ -1,5 +1,11 @@
 export type ItemType = "lost" | "found";
-export type ItemStatus = "open" | "possible" | "claim_requested" | "more_proof" | "reunited" | "rejected";
+export type ItemStatus =
+  | "open"
+  | "possible"
+  | "claim_requested"
+  | "more_proof"
+  | "reunited"
+  | "rejected";
 
 export interface Item {
   id: string;
@@ -7,6 +13,7 @@ export interface Item {
   title: string;
   description: string;
   imageUrl: string;
+  imageHash?: string;
   location: string;
   dateTime: string; // ISO
   category: string;
@@ -54,4 +61,5 @@ export interface Notification {
   text: string;
   ts: number;
   read?: boolean;
+  channel?: "app" | "email" | "whatsapp";
 }

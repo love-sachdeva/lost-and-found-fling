@@ -40,9 +40,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
+        <h1 className="text-xl font-semibold text-foreground">This page didn't load</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
@@ -74,17 +72,37 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Campus Catch — Khoya kya? Catch karwa!" },
-      { name: "description", content: "Campus Catch is a swipe-style lost & found app for college students. Post it. Swipe it. Match it. Claim it." },
+      {
+        name: "description",
+        content:
+          "Campus Catch is a swipe-style lost & found app for college students. Post it. Swipe it. Match it. Claim it.",
+      },
       { name: "author", content: "Campus Catch" },
       { property: "og:title", content: "Campus Catch — Khoya kya? Catch karwa!" },
-      { property: "og:description", content: "Campus Catch is a swipe-style lost & found app for college students. Post it. Swipe it. Match it. Claim it." },
+      {
+        property: "og:description",
+        content:
+          "Campus Catch is a swipe-style lost & found app for college students. Post it. Swipe it. Match it. Claim it.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "Campus Catch — Khoya kya? Catch karwa!" },
-      { name: "twitter:description", content: "Campus Catch is a swipe-style lost & found app for college students. Post it. Swipe it. Match it. Claim it." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/5c0f9900-927f-4b66-afd0-c54988e1614c/id-preview-28023b08--a85fcd85-204f-4f50-ae7b-5efaefab315a.lovable.app-1778777087658.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/5c0f9900-927f-4b66-afd0-c54988e1614c/id-preview-28023b08--a85fcd85-204f-4f50-ae7b-5efaefab315a.lovable.app-1778777087658.png" },
+      {
+        name: "twitter:description",
+        content:
+          "Campus Catch is a swipe-style lost & found app for college students. Post it. Swipe it. Match it. Claim it.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/5c0f9900-927f-4b66-afd0-c54988e1614c/id-preview-28023b08--a85fcd85-204f-4f50-ae7b-5efaefab315a.lovable.app-1778777087658.png",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/5c0f9900-927f-4b66-afd0-c54988e1614c/id-preview-28023b08--a85fcd85-204f-4f50-ae7b-5efaefab315a.lovable.app-1778777087658.png",
+      },
     ],
     links: [
       {

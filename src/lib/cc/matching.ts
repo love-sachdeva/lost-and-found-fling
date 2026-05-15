@@ -1,4 +1,5 @@
 import type { Item } from "./types";
+import { imageSimilarityScore } from "./image";
 
 const SYNONYMS: Record<string, string[]> = {
   bottle: ["bottle", "water bottle", "flask", "sipper", "milton"],
@@ -14,7 +15,10 @@ const SYNONYMS: Record<string, string[]> = {
 };
 
 function expand(text: string): Set<string> {
-  const words = text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const words = text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
   const out = new Set<string>(words);
   for (const w of words) {
     for (const syns of Object.values(SYNONYMS)) {
@@ -35,19 +39,29 @@ export function scoreMatch(lost: Item, found: Item): number {
   const lTags = expand([lost.title, lost.description, ...lost.tags].join(" "));
   const fTags = expand([found.title, found.description, ...found.tags].join(" "));
   let overlap = 0;
-  lTags.forEach((t) => { if (fTags.has(t)) overlap++; });
+  lTags.forEach((t) => {
+    if (fTags.has(t)) overlap++;
+  });
   score += Math.min(15, overlap * 3); // brand/keyword
   score += Math.min(20, overlap * 2); // description similarity
 
-  const locMatch = lost.location.toLowerCase().split(/\s+/).some((w) =>
-    w.length > 2 && found.location.toLowerCase().includes(w)
-  );
+  const locMatch = lost.location
+    .toLowerCase()
+    .split(/\s+/)
+    .some((w) => w.length > 2 && found.location.toLowerCase().includes(w));
   if (locMatch) score += 15;
 
-  const dayDiff = Math.abs(new Date(lost.dateTime).getTime() - new Date(found.dateTime).getTime()) / (1000 * 60 * 60 * 24);
+  const dayDiff =
+    Math.abs(new Date(lost.dateTime).getTime() - new Date(found.dateTime).getTime()) /
+    (1000 * 60 * 60 * 24);
   if (dayDiff < 1) score += 10;
   else if (dayDiff < 3) score += 6;
   else if (dayDiff < 7) score += 3;
+
+  const imageScore = imageSimilarityScore(lost.imageHash, found.imageHash);
+  if (imageScore >= 78) score += 20;
+  else if (imageScore >= 62) score += 12;
+  else if (imageScore >= 50) score += 6;
 
   return Math.min(100, score);
 }

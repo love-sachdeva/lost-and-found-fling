@@ -8,6 +8,7 @@ interface Props {
   matchScore?: number;
   matchLabel?: string | null;
   claimCount?: number;
+  isOwn?: boolean;
   onSwipe: (dir: "left" | "right") => void;
   onChat: () => void;
   isTop: boolean;
@@ -22,7 +23,17 @@ function timeAgo(iso: string) {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
-export function SwipeCard({ item, matchScore, matchLabel, claimCount, onSwipe, onChat, isTop, index }: Props) {
+export function SwipeCard({
+  item,
+  matchScore,
+  matchLabel,
+  claimCount,
+  isOwn,
+  onSwipe,
+  onChat,
+  isTop,
+  index,
+}: Props) {
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-200, 200], [-18, 18]);
   const likeOpacity = useTransform(x, [40, 140], [0, 1]);
@@ -59,8 +70,10 @@ export function SwipeCard({ item, matchScore, matchLabel, claimCount, onSwipe, o
               {item.type === "lost" ? "LOST" : "FOUND"}
             </span>
             {matchLabel && (
-              <span className="px-3 py-1 rounded-full text-xs font-bold text-white shadow animate-pop"
-                style={{ background: "var(--purple)" }}>
+              <span
+                className="px-3 py-1 rounded-full text-xs font-bold text-white shadow animate-pop"
+                style={{ background: "var(--purple)" }}
+              >
                 🎯 {matchLabel} · {matchScore}
               </span>
             )}
@@ -68,6 +81,10 @@ export function SwipeCard({ item, matchScore, matchLabel, claimCount, onSwipe, o
           {claimCount && claimCount > 0 ? (
             <span className="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-semibold bg-white/90 text-foreground shadow">
               {claimCount} {claimCount === 1 ? "claim" : "claims"}
+            </span>
+          ) : isOwn ? (
+            <span className="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-semibold bg-white/90 text-foreground shadow">
+              Your post
             </span>
           ) : null}
 
@@ -93,7 +110,11 @@ export function SwipeCard({ item, matchScore, matchLabel, claimCount, onSwipe, o
 
           <div className="flex flex-wrap gap-1.5 mt-1">
             <Chip icon={<MapPin className="w-3 h-3" />} text={item.location} bg="var(--sky)" />
-            <Chip icon={<Clock className="w-3 h-3" />} text={timeAgo(item.dateTime)} bg="var(--sun)" />
+            <Chip
+              icon={<Clock className="w-3 h-3" />}
+              text={timeAgo(item.dateTime)}
+              bg="var(--sun)"
+            />
             <Chip icon={<Tag className="w-3 h-3" />} text={item.category} bg="var(--lavender)" />
             <Chip text={item.color} bg="var(--pink)" />
           </div>
@@ -111,7 +132,9 @@ export function SwipeCard({ item, matchScore, matchLabel, claimCount, onSwipe, o
                   {item.posterName}
                   <CheckCircle2 className="w-3 h-3 text-sky-c" style={{ color: "var(--sky)" }} />
                 </div>
-                <div className="text-muted-foreground text-[10px]">Claim to start chat</div>
+                <div className="text-muted-foreground text-[10px]">
+                  {isOwn ? "Visible to other students" : "Claim to start chat"}
+                </div>
               </div>
             </div>
             {isTop && (
@@ -125,6 +148,7 @@ export function SwipeCard({ item, matchScore, matchLabel, claimCount, onSwipe, o
                 </button>
                 <button
                   onClick={onChat}
+                  disabled={isOwn}
                   className="w-11 h-11 rounded-full bg-white shadow-md ring-1 ring-black/5 flex items-center justify-center hover:scale-110 active:scale-95 transition"
                   aria-label="Chat"
                 >
@@ -132,6 +156,7 @@ export function SwipeCard({ item, matchScore, matchLabel, claimCount, onSwipe, o
                 </button>
                 <button
                   onClick={() => onSwipe("right")}
+                  disabled={isOwn}
                   className="w-11 h-11 rounded-full bg-white shadow-md ring-1 ring-black/5 flex items-center justify-center hover:scale-110 active:scale-95 transition"
                   aria-label="Claim"
                 >
@@ -152,7 +177,8 @@ function Chip({ icon, text, bg }: { icon?: React.ReactNode; text: string; bg: st
       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium text-foreground/80"
       style={{ background: `color-mix(in oklab, ${bg} 35%, white)` }}
     >
-      {icon}{text}
+      {icon}
+      {text}
     </span>
   );
 }

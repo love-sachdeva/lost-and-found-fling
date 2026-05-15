@@ -1,7 +1,7 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=Caveat:wght@600&display=swap");
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
-@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=Caveat:wght@600&display=swap");
 
 @custom-variant dark (&:is(.dark *));
 
@@ -70,13 +70,13 @@
   --card-foreground: oklch(0.2 0.04 285);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.04 285);
-  --primary: oklch(0.7 0.22 20);            /* coral */
+  --primary: oklch(0.7 0.22 20); /* coral */
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.85 0.14 250);         /* sky */
+  --secondary: oklch(0.85 0.14 250); /* sky */
   --secondary-foreground: oklch(0.2 0.04 285);
   --muted: oklch(0.96 0.02 280);
   --muted-foreground: oklch(0.5 0.04 285);
-  --accent: oklch(0.78 0.18 320);            /* electric purple/pink */
+  --accent: oklch(0.78 0.18 320); /* electric purple/pink */
   --accent-foreground: oklch(1 0 0);
   --destructive: oklch(0.65 0.25 25);
   --destructive-foreground: oklch(1 0 0);
@@ -148,16 +148,26 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family:
+      "DM Sans",
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      sans-serif;
     font-feature-settings: "ss01", "cv11";
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    letter-spacing: -0.005em;
+    letter-spacing: 0;
   }
 
-  h1, h2, h3, h4, .font-display {
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
     font-family: "Space Grotesk", "DM Sans", ui-sans-serif, system-ui, sans-serif;
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
   }
   .font-hand {
     font-family: "Caveat", cursive;
@@ -166,15 +176,33 @@
 }
 
 @layer utilities {
-  .bg-coral { background-color: var(--coral); }
-  .bg-sky-c { background-color: var(--sky); }
-  .bg-lavender { background-color: var(--lavender); }
-  .bg-mint { background-color: var(--mint); }
-  .bg-sun { background-color: var(--sun); }
-  .bg-pink-c { background-color: var(--pink); }
-  .bg-purple-c { background-color: var(--purple); }
-  .text-coral { color: var(--coral); }
-  .text-purple-c { color: var(--purple); }
+  .bg-coral {
+    background-color: var(--coral);
+  }
+  .bg-sky-c {
+    background-color: var(--sky);
+  }
+  .bg-lavender {
+    background-color: var(--lavender);
+  }
+  .bg-mint {
+    background-color: var(--mint);
+  }
+  .bg-sun {
+    background-color: var(--sun);
+  }
+  .bg-pink-c {
+    background-color: var(--pink);
+  }
+  .bg-purple-c {
+    background-color: var(--purple);
+  }
+  .text-coral {
+    color: var(--coral);
+  }
+  .text-purple-c {
+    color: var(--purple);
+  }
 
   .glass {
     background: color-mix(in oklab, white 75%, transparent);
@@ -182,30 +210,71 @@
     -webkit-backdrop-filter: blur(14px);
   }
 
-  .blob {
-    position: absolute;
-    border-radius: 9999px;
-    filter: blur(60px);
-    opacity: 0.6;
-    pointer-events: none;
+  .campus-mesh {
+    background:
+      linear-gradient(135deg, color-mix(in oklab, var(--coral) 18%, transparent), transparent 34%),
+      linear-gradient(225deg, color-mix(in oklab, var(--sky) 20%, transparent), transparent 42%),
+      linear-gradient(315deg, color-mix(in oklab, var(--mint) 22%, transparent), transparent 48%),
+      linear-gradient(
+        180deg,
+        var(--background),
+        color-mix(in oklab, var(--lavender) 16%, var(--background))
+      );
+  }
+
+  .campus-grid {
+    background-image:
+      linear-gradient(color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px),
+      linear-gradient(
+        90deg,
+        color-mix(in oklab, var(--foreground) 6%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 28px 28px;
+    mask-image: linear-gradient(to bottom, transparent, black 16%, black 78%, transparent);
   }
 
   @keyframes float-slow {
-    0%, 100% { transform: translate(0,0) scale(1); }
-    50% { transform: translate(20px,-30px) scale(1.08); }
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+    50% {
+      transform: translate(20px, -30px) scale(1.08);
+    }
   }
-  .animate-float-slow { animation: float-slow 12s ease-in-out infinite; }
+  .animate-float-slow {
+    animation: float-slow 12s ease-in-out infinite;
+  }
 
   @keyframes float-slower {
-    0%, 100% { transform: translate(0,0) scale(1); }
-    50% { transform: translate(-30px,20px) scale(1.05); }
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+    50% {
+      transform: translate(-30px, 20px) scale(1.05);
+    }
   }
-  .animate-float-slower { animation: float-slower 18s ease-in-out infinite; }
+  .animate-float-slower {
+    animation: float-slower 18s ease-in-out infinite;
+  }
 
   @keyframes pop {
-    0% { transform: scale(0.6); opacity: 0; }
-    60% { transform: scale(1.15); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
+    0% {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    60% {
+      transform: scale(1.15);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
   }
-  .animate-pop { animation: pop 0.5s cubic-bezier(.2,1.4,.4,1); }
+  .animate-pop {
+    animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
 }

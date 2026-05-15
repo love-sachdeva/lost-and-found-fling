@@ -12,12 +12,23 @@ const CATEGORY_COLORS: Record<string, string> = {
   Charger: "var(--mint)",
   Notebook: "var(--coral)",
   Watch: "var(--sky)",
+  Umbrella: "var(--lavender)",
+  Sunglasses: "var(--sun)",
 };
 
 const CATEGORY_EMOJI: Record<string, string> = {
-  Bottle: "🧴", Wallet: "👛", "ID Card": "🪪", Earbuds: "🎧",
-  Keys: "🔑", Calculator: "🧮", Bag: "🎒", Charger: "🔌",
-  Notebook: "📓", Watch: "⌚",
+  Bottle: "🧴",
+  Wallet: "👛",
+  "ID Card": "🪪",
+  Earbuds: "🎧",
+  Keys: "🔑",
+  Calculator: "🧮",
+  Bag: "🎒",
+  Charger: "🔌",
+  Notebook: "📓",
+  Watch: "⌚",
+  Umbrella: "☂️",
+  Sunglasses: "🕶️",
 };
 
 export function ItemImage({ item, className = "" }: { item: Item; className?: string }) {
@@ -29,7 +40,9 @@ export function ItemImage({ item, className = "" }: { item: Item; className?: st
     return (
       <div
         className={`flex flex-col items-center justify-center text-center ${className}`}
-        style={{ background: `linear-gradient(135deg, ${fallbackBg}, color-mix(in oklab, ${fallbackBg} 60%, white))` }}
+        style={{
+          background: `linear-gradient(135deg, ${fallbackBg}, color-mix(in oklab, ${fallbackBg} 60%, white))`,
+        }}
       >
         <div className="text-7xl mb-2 drop-shadow-sm">{emoji}</div>
         <div className="text-foreground/80 text-sm font-medium px-4">{item.title}</div>
